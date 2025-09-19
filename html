@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>暴打崽崽 - 网页游戏</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            text-shadow: 3px 3px 5px rgba(0, 0, 0, 0.5);
+            margin-bottom: 10px;
+            color: #ffde59;
+            background: linear-gradient(to right, #ff8a00, #ffde59);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .game-area {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 500px;
+            height: 400px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .character {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 180px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            z-index: 10;
+        }
+        
+        .character img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .stats-panel {
+            width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .score-panel {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        
+        .score-item {
+            text-align: center;
+            flex: 1;
+        }
+        
+        .score-label {
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+        
+        .score-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #ffde59;
+        }
+        
+        .weapons-panel {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .weapon-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        
+        .weapon-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-5px);
+        }
+        
+        .weapon-btn.active {
+            border-color: #ffde59;
+            background: rgba(255, 222, 89, 0.2);
+        }
+        
+        .weapon-btn i {
+            font-size: 30px;
+            margin-bottom: 5px;
+        }
+        
+        .weapon-btn span {
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        
+        .hit-effect {
+            position: absolute;
+            pointer-events: none;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #ff0000;
+            animation: hitAnimation 1s forwards;
+            z-index: 20;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        @keyframes hitAnimation {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(0, -100px) scale(2);
+            }
+        }
+        
+        .instructions {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            max-width: 800px;
+            text-align: center;
+        }
+        
+        .damage-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .character svg {
+            filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.3));
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            background: rgba(255, 222, 89, 0.8);
+            border: none;
+            border-radius: 8px;
+            color: #333;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            background: rgba(255, 222, 89, 1);
+            transform: translateY(-3px);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 900px) {
+            .game-area {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .game-container {
+                width: 100%;
+                max-width: 500px;
+                height: 350px;
+            }
+            
+            .stats-panel {
+                width: 100%;
+                max-width: 500px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .subtitle {
+                font-size: 1rem;
+            }
+            
+            .game-container {
+                height: 300px;
+            }
+            
+            .character {
+                width: 100px;
+                height: 150px;
+            }
+            
+            .weapons-panel {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .weapon-btn {
+                padding: 8px;
+            }
+            
+            .weapon-btn i {
+                font-size: 25px;
+            }
+            
+            .score-value {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>暴打小人</h1>
+            <p class="subtitle">选择一个武器，点击小人进行发泄！释放你的压力！</p>
+        </header>
+        
+        <div class="game-area">
+            <div class="game-container" id="game-container">
+                <div class="character" id="character">
+                    <!-- 小人SVG图像 -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 150">
+                        <circle cx="50" cy="40" r="25" fill="#ff6b6b"/>
+                        <rect x="35" y="65" width="30" height="50" fill="#4ecdc4"/>
+                        <line x1="35" y1="85" x2="15" y2="65" stroke="#45b7d1" stroke-width="5"/>
+                        <line x1="65" y1="85" x2="85" y2="65" stroke="#45b7d1" stroke-width="5"/>
+                        <line x1="35" y1="115" x2="15" y2="135" stroke="#45b7d1" stroke-width="5"/>
+                        <line x1="65" y1="115" x2="85" y2="135" stroke="#45b7d1" stroke-width="5"/>
+                        <circle cx="40" cy="35" r="5" fill="white"/>
+                        <circle cx="60" cy="35" r="5" fill="white"/>
+                        <circle cx="40" cy="35" r="2" fill="black"/>
+                        <circle cx="60" cy="35" r="2" fill="black"/>
+                        <path d="M 40 50 Q 50 55 60 50" stroke="black" stroke-width="2" fill="none"/>
+                    </svg>
+                </div>
+                <div class="damage-overlay" id="damage-overlay"></div>
+            </div>
+            
+            <div class="stats-panel">
+                <div class="score-panel">
+                    <div class="score-item">
+                        <div class="score-label">打击次数</div>
+                        <div class="score-value" id="hit-count">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">总伤害值</div>
+                        <div class="score-value" id="damage-count">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">当前武器</div>
+                        <div class="score-value" id="current-weapon">拳头</div>
+                    </div>
+                </div>
+                
+                <div class="weapons-panel">
+                    <div class="weapon-btn active" data-weapon="fist" data-damage="10">
+                        <i class="fas fa-fist-raised"></i>
+                        <span>拳头</span>
+                    </div>
+                    <div class="weapon-btn" data-weapon="bat" data-damage="30">
+                        <i class="fas fa-baseball-bat"></i>
+                        <span>棒球棍</span>
+                    </div>
+                    <div class="weapon-btn" data-weapon="hammer" data-damage="50">
+                        <i class="fas fa-hammer"></i>
+                        <span>锤子</span>
+                    </div>
+                    <div class="weapon-btn" data-weapon="book" data-damage="5">
+                        <i class="fas fa-book"></i>
+                        <span>书本</span>
+                    </div>
+                    <div class="weapon-btn" data-weapon="banana" data-damage="2">
+                        <i class="fas fa-ban"></i>
+                        <span>香蕉</span>
+                    </div>
+                    <div class="weapon-btn" data-weapon="bomb" data-damage="100">
+                        <i class="fas fa-bomb"></i>
+                        <span>炸弹</span>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn" id="reset-btn">重置游戏</button>
+                    <button class="btn" id="rage-btn">狂暴模式</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <p>选择一个武器，然后点击小人进行暴打！不同的武器会造成不同的伤害值。</p>
+            <p>释放你的压力，但请记住这只是个游戏！</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const character = document.getElementById('character');
+            const gameContainer = document.getElementById('game-container');
+            const hitCountElement = document.getElementById('hit-count');
+            const damageCountElement = document.getElementById('damage-count');
+            const currentWeaponElement = document.getElementById('current-weapon');
+            const damageOverlay = document.getElementById('damage-overlay');
+            const weaponButtons = document.querySelectorAll('.weapon-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const rageBtn = document.getElementById('rage-btn');
+            
+            let hitCount = 0;
+            let damageCount = 0;
+            let currentWeapon = 'fist';
+            let currentDamage = 10;
+            let rageMode = false;
+            
+            // 武器选择
+            weaponButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    weaponButtons.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    currentWeapon = this.dataset.weapon;
+                    currentDamage = parseInt(this.dataset.damage);
+                    currentWeaponElement.textContent = this.querySelector('span').textContent;
+                });
+            });
+            
+            // 打击事件
+            character.addEventListener('click', function(e) {
+                // 增加计数
+                hitCount++;
+                damageCount += currentDamage;
+                
+                hitCountElement.textContent = hitCount;
+                damageCountElement.textContent = damageCount;
+                
+                // 创建打击效果
+                createHitEffect(e.clientX, e.clientY, currentDamage);
+                
+                // 角色动画
+                character.style.transform = 'translateX(-50%) scale(0.9)';
+                setTimeout(() => {
+                    character.style.transform = 'translateX(-50%) scale(1)';
+                }, 100);
+                
+                // 伤害闪光效果
+                damageOverlay.style.backgroundColor = currentDamage > 30 ? 'rgba(255, 0, 0, 0.3)' : 'rgba(255, 165, 0, 0.3)';
+                damageOverlay.style.opacity = '1';
+                
+                setTimeout(() => {
+                    damageOverlay.style.opacity = '0';
+                }, 300);
+                
+                // 播放音效
+                playHitSound();
+            });
+            
+            // 重置游戏
+            resetBtn.addEventListener('click', function() {
+                hitCount = 0;
+                damageCount = 0;
+                
+                hitCountElement.textContent = hitCount;
+                damageCountElement.textContent = damageCount;
+                
+                // 重置武器选择
+                weaponButtons.forEach(b => b.classList.remove('active'));
+                weaponButtons[0].classList.add('active');
+                currentWeapon = 'fist';
+                currentDamage = 10;
+                currentWeaponElement.textContent = '拳头';
+                
+                // 关闭狂暴模式
+                rageMode = false;
+                rageBtn.textContent = '狂暴模式';
+                document.body.style.background = 'linear-gradient(135deg, #6a11cb 0%, #2575fc 100%)';
+            });
+            
+            // 狂暴模式
+            rageBtn.addEventListener('click', function() {
+                rageMode = !rageMode;
+                
+                if (rageMode) {
+                    this.textContent = '普通模式';
+                    document.body.style.background = 'linear-gradient(135deg, #ff0000 0%, #ff8a00 100%)';
+                    currentDamage *= 2;
+                } else {
+                    this.textContent = '狂暴模式';
+                    document.body.style.background = 'linear-gradient(135deg, #6a11cb 0%, #2575fc 100%)';
+                    currentDamage /= 2;
+                }
+            });
+            
+            // 创建打击效果
+            function createHitEffect(x, y, damage) {
+                const effect = document.createElement('div');
+                effect.className = 'hit-effect';
+                effect.textContent = `-${damage}`;
+                effect.style.left = `${x - 30}px`;
+                effect.style.top = `${y - 30}px`;
+                
+                gameContainer.appendChild(effect);
+                
+                setTimeout(() => {
+                    effect.remove();
+                }, 1000);
+            }
+            
+            // 播放音效
+            function playHitSound() {
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = context.createOscillator();
+                const gainNode = context.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(context.destination);
+                
+                oscillator.type = 'sine';
+                oscillator.frequency.value = 200 + (currentDamage * 2);
+                
+                gainNode.gain.setValueAtTime(0.3, context.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.2);
+                
+                oscillator.start(context.currentTime);
+                oscillator.stop(context.currentTime + 0.2);
+            }
+        });
+    </script>
+</body>
+</html>
